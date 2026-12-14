@@ -8,22 +8,14 @@ from fastapi.staticfiles import StaticFiles
 
 from .engine import GameEngine
 from .models import InputPayload, SpawnPayload
+from app.patterns import (
+    CommandInvoker,
+    GameEngineFacade,
+    StandardGameTick,
+    StateSnapshotAdapter,
+    WebSocketInputAdapter,
+)
 
-from app.patterns import CommandInvoker, StateSnapshotAdapter, WebSocketInputAdapter
-
-invoker = CommandInvoker()
-
-# WebSocket mesajı alındığında (örnek akış):
-# data = await websocket.receive_json()
-# command = WebSocketInputAdapter.to_command(data)
-# invoker.enqueue(command)
-# step_results = invoker.run_all(engine)
-# formatted_state = StateSnapshotAdapter.adapt_state(step_results[-1] if step_results else {})
-
-
-
-
-  
 app = FastAPI(title="Mini Game Physics & Loop Engine")
 
 app.add_middleware(
@@ -34,7 +26,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Motor ve tasarım kalıbı nesneleri tanımlanır
 engine = GameEngine()
+simulation_step = StandardGameTick()
+game_facade = GameEngineFacade(engine)
+invoker = CommandInvoker()
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
@@ -53,7 +49,8 @@ def control_action(action: str):
         engine.running = False
         engine.record_event("Observer", "Game loop paused (running=False)")
     elif action == "step":
-        return engine.step(1.0 / 60.0)
+        # Template Method adımı ile tek adım simülasyon çalıştırılır
+        return simulation_step.run_tick(engine, dt=1.0 / 60.0)
     elif action == "reset":
         engine.reset()
     elif action == "revive":
@@ -97,7 +94,9 @@ async def websocket_endpoint(websocket: WebSocket):
                 elif mtype == "toggle_run":
                     engine.running = bool(msg.get("running", not engine.running))
                 elif mtype == "step":
-                    snap = engine.step(1.0 / 60.0)
+                    # Facade üzerinden adım çalıştırılıp anlık durum alınır
+                    result = game_facade.step_and_snapshot(dt=1.0 / 60.0)
+                    snap = result["snapshot"]
                     await websocket.send_json(snap)
                     continue
                 elif mtype == "reset":

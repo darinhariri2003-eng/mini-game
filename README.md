@@ -1,52 +1,109 @@
-# 3D Mini Game Physics & Loop Engine
+# 3B Mini Game Physics & Loop Engine
 
-Arka uç (backend) ve ön yüz (frontend) ayrımına sahip, oyun döngüsünü (game loop) ve fizik mantığını düzenli bir mimari içinde yönetmeyi amaçlayan mini 3B oyun motoru projesi.
+Bu proje, Python (**FastAPI**) tabanlı gerçek zamanlı bir oyun döngüsü ve fizik motoru ile **Three.js** destekli üç boyutlu web arayüzünü tek bir sunucu mimarisinde birleştiren bir yazılım tasarım kalıpları projesidir. Sistem, oyun döngüsünü, fizik/çarpışma adımlarını ve varlık durumlarını backend tarafında yönetirken; **WebSocket** ve **REST API** aracılığıyla tarayıcıdaki 3B arayüzü anlık olarak senkronize eder.
 
-## Proje Yapısı
+---
+
+## 🎯 Projenin Amacı ve Çalışma Mantığı
+
+Projenin temel amacı, oyun mekaniklerini (döngü kontrolü, oyuncu hareket ve saldırı durumları, düşman üretimi, sahne hiyerarşisi ve olay takibi) modüler, okunabilir ve genişletilebilir bir yapıda kurgulamaktır.
+
+* **Backend (`FastAPI` & `Uvicorn`):** Oyun motorunu (`GameEngine`), fizik güncellemelerini ve çift yönlü WebSocket iletişimini yönetir. Aynı zamanda `frontend/` klasöründeki arayüz dosyalarını sunarak tüm sistemi tek port (`8000`) üzerinden çalıştırır.
+* **Frontend (`Three.js`, HTML, CSS, JavaScript):** Backend'den gelen anlık durum verilerini (`snapshot`) işleyerek 3B sahneyi, karakter ve düşman modellerini, saldırı görsellerini, canlı sahne ağacını ve olay günlüğünü gerçek zamanlı olarak günceller.
+
+---
+
+## 🧩 Kullanılan Tasarım Kalıpları (Design Patterns)
+
+Projede tasarım kalıpları prensipleri doğrultusunda dört temel kalıp `backend/app/patterns/` altında modüler olarak uygulanmıştır:
+
+### 1. Factory Method (Fabrika Kalıbı)
+* **Ne İşe Yarar?** Farklı özelliklere, boyutlara ve can değerlerine (`HP`) sahip düşman birimlerinin (`Goblin` ve `Boss`) oluşturulma sürecini ana oyun döngüsünden ve arayüz tetikleyicilerinden ayırır.
+* **Projede Nasıl Kullanılır?** Arayüzdeki düşman ekleme kontrolleri (`+ Goblin`, `+ Boss`) üzerinden gelen isteklerle ilgili düşman türü kendi özellikleriyle üretilir ve sahneye eklenir. Yeni bir düşman tipi eklendiğinde çekirdek döngü kodunun değiştirilmesi gerekmez.
+
+### 2. State Pattern (Durum Kalıbı)
+* **Ne İşe Yarar?** Oyuncunun oyun içindeki farklı hallerini karmaşık koşul blokları yerine ayrı durum sınıflarıyla yönetir.
+* **Projede Nasıl Kullanılır?** Oyuncunun bekleme, hareket ve saldırı gibi durumları aktif hale geldikçe hareket davranışı, saldırı etkisi, kılıç/saldırı halkası görselleştirmesi ve durum bilgisi anlık olarak değişir.
+
+### 3. Observer Pattern (Gözlemci Kalıbı)
+* **Ne İşe Yarar?** Oyun motoru içinde oluşan olayların, motoru doğrudan değiştirmeden ilgili dinleyicilere ve arayüz panellerine aktarılmasını sağlar.
+* **Projede Nasıl Kullanılır?** Döngünün başlatılması/duraklatılması, hasar alma veya düşman oluşturma gibi olaylar gerçekleştiğinde olay günlüğü (`Observer & Olay Günlüğü`), özet verileri ve ses ipuçları eşzamanlı olarak güncellenir.
+
+### 4. Composite Pattern (Bileşik Kalıp)
+* **Ne İşe Yarar?** Sahnedeki tekil nesneleri ve nesne gruplarını ağaç hiyerarşisinde aynı mantıkla yönetmeyi sağlar.
+* **Projede Nasıl Kullanılır?** Ana sahne (`ArenaScene`), oyuncu (`Hero`), düşman grupları (`Wave Squad`) ve bireysel düşman düğümleri (`Leaf`) hiyerarşik bir ağaç yapısında tutulur ve arayüzdeki **Composite Sahne Ağacı** panelinde canlı olarak görüntülenir.
+
+---
+
+## 📂 Proje Klasör Yapısı
 
 ```text
 mini-game-physics-engine/
-├── backend/     # Oyun döngüsü, fizik/sunucu mantığı ve arka uç bileşenleri
-├── frontend/    # Sahne, arayüz ve istemci tarafı dosyaları
-├── .gitignore   # Git'e gönderilmeyecek dosya ve klasörler
-└── README.md    # Proje açıklaması ve çalıştırma adımları
-```
+├── backend/
+│   ├── app/
+│   │   ├── patterns/        # Factory, State, Observer ve Composite modülleri
+│   │   ├── __init__.py
+│   │   ├── main.py          # FastAPI uygulaması, WebSocket bağlantısı ve statik dosya sunumu
+│   │   ├── engine.py        # GameEngine oyun döngüsü ve fizik hesaplamaları
+│   │   └── models.py        # Girdi ve üretim veri modelleri
+│   └── requirements.txt
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js               # Three.js 3B sahne ve WebSocket istemcisi
+├── .gitignore
+└── README.md# 3B Mini Game Physics & Loop Engine
 
-## Gereksinimler
+Bu proje, Python (**FastAPI**) tabanlı gerçek zamanlı bir oyun döngüsü ve fizik motoru ile **Three.js** destekli üç boyutlu web arayüzünü tek bir sunucu mimarisinde birleştiren bir yazılım tasarım kalıpları projesidir. Sistem, oyun döngüsünü, fizik/çarpışma adımlarını ve varlık durumlarını backend tarafında yönetirken; **WebSocket** ve **REST API** aracılığıyla tarayıcıdaki 3B arayüzü anlık olarak senkronize eder.
 
-* **Git** (sürüm kontrolü ve güncelleme gönderimi için)
-* **Python** (arka uç bileşenlerini ve yerel sunucuyu çalıştırmak için)
+---
 
-## Yerel Çalıştırma Adımları
+## 🎯 Projenin Amacı ve Çalışma Mantığı
 
-### 1. Arka Uç (Backend)
+Projenin temel amacı, oyun mekaniklerini (döngü kontrolü, oyuncu hareket ve saldırı durumları, düşman üretimi, sahne hiyerarşisi ve olay takibi) modüler, okunabilir ve genişletilebilir bir yapıda kurgulamaktır.
 
-```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
+* **Backend (`FastAPI` & `Uvicorn`):** Oyun motorunu (`GameEngine`), fizik güncellemelerini ve çift yönlü WebSocket iletişimini yönetir. Aynı zamanda `frontend/` klasöründeki arayüz dosyalarını sunarak tüm sistemi tek port (`8000`) üzerinden çalıştırır.
+* **Frontend (`Three.js`, HTML, CSS, JavaScript):** Backend'den gelen anlık durum verilerini (`snapshot`) işleyerek 3B sahneyi, karakter ve düşman modellerini, saldırı görsellerini, canlı sahne ağacını ve olay günlüğünü gerçek zamanlı olarak günceller.
 
-*(Projede ayrı bir bağımlılık listesi yoksa veya sanal ortam kullanılmıyorsa kurulum adımını atlayabilirsiniz).* Ardından `backend` klasöründeki ana Python dosyasını çalıştırın:
+---
 
-```bash
-python main.py
-```
+## 🧩 Kullanılan Tasarım Kalıpları (Design Patterns)
 
-*(Ana dosyanın adı farklıysa kendi dosya adınıza göre güncelleyin).*
+Projede tasarım kalıpları prensipleri doğrultusunda dört temel kalıp `backend/app/patterns/` altında modüler olarak uygulanmıştır:
 
-### 2. Ön Yüz (Frontend)
+### 1. Factory Method (Fabrika Kalıbı)
+* **Ne İşe Yarar?** Farklı özelliklere, boyutlara ve can değerlerine (`HP`) sahip düşman birimlerinin (`Goblin` ve `Boss`) oluşturulma sürecini ana oyun döngüsünden ve arayüz tetikleyicilerinden ayırır.
+* **Projede Nasıl Kullanılır?** Arayüzdeki düşman ekleme kontrolleri (`+ Goblin`, `+ Boss`) üzerinden gelen isteklerle ilgili düşman türü kendi özellikleriyle üretilir ve sahneye eklenir. Yeni bir düşman tipi eklendiğinde çekirdek döngü kodunun değiştirilmesi gerekmez.
 
-Ön yüz dosyalarını tarayıcıda açmak veya yerel sunucu üzerinden çalıştırmak için `frontend` klasörüne geçin:
+### 2. State Pattern (Durum Kalıbı)
+* **Ne İşe Yarar?** Oyuncunun oyun içindeki farklı hallerini karmaşık koşul blokları yerine ayrı durum sınıflarıyla yönetir.
+* **Projede Nasıl Kullanılır?** Oyuncunun bekleme, hareket ve saldırı gibi durumları aktif hale geldikçe hareket davranışı, saldırı etkisi, kılıç/saldırı halkası görselleştirmesi ve durum bilgisi anlık olarak değişir.
 
-```bash
-cd frontend
-python -m http.server 8000
-```
+### 3. Observer Pattern (Gözlemci Kalıbı)
+* **Ne İşe Yarar?** Oyun motoru içinde oluşan olayların, motoru doğrudan değiştirmeden ilgili dinleyicilere ve arayüz panellerine aktarılmasını sağlar.
+* **Projede Nasıl Kullanılır?** Döngünün başlatılması/duraklatılması, hasar alma veya düşman oluşturma gibi olaylar gerçekleştiğinde olay günlüğü (`Observer & Olay Günlüğü`), özet verileri ve ses ipuçları eşzamanlı olarak güncellenir.
 
-Ardından tarayıcıdan `http://localhost:8000` adresine giderek arayüzü ve sahneyi görüntüleyebilirsiniz (veya `index.html` varsa doğrudan tarayıcıda açabilirsiniz).
+### 4. Composite Pattern (Bileşik Kalıp)
+* **Ne İşe Yarar?** Sahnedeki tekil nesneleri ve nesne gruplarını ağaç hiyerarşisinde aynı mantıkla yönetmeyi sağlar.
+* **Projede Nasıl Kullanılır?** Ana sahne (`ArenaScene`), oyuncu (`Hero`), düşman grupları (`Wave Squad`) ve bireysel düşman düğümleri (`Leaf`) hiyerarşik bir ağaç yapısında tutulur ve arayüzdeki **Composite Sahne Ağacı** panelinde canlı olarak görüntülenir.
 
-## Geliştirme Durumu
+---
 
-Projenin temel klasör yapısı oluşturuldu ve `README.md` dokümantasyonu ile birlikte GitHub'daki `main` dalına aktarıldı. Fizik hesaplamaları, oyun döngüsü ve arayüz entegrasyonu üzerinde geliştirmeler sürdürülmektedir.
+## 📂 Proje Klasör Yapısı
+
+```text
+mini-game-physics-engine/
+├── backend/
+│   ├── app/
+│   │   ├── patterns/        # Factory, State, Observer ve Composite modülleri
+│   │   ├── __init__.py
+│   │   ├── main.py          # FastAPI uygulaması, WebSocket bağlantısı ve statik dosya sunumu
+│   │   ├── engine.py        # GameEngine oyun döngüsü ve fizik hesaplamaları
+│   │   └── models.py        # Girdi ve üretim veri modelleri
+│   └── requirements.txt
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js               # Three.js 3B sahne ve WebSocket istemcisi
+├── .gitignore
+└── README.md

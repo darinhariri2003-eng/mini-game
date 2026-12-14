@@ -1,47 +1,53 @@
 # 3B Mini Game Physics & Loop Engine
 
-Bu proje, Python (**FastAPI**) tabanlı gerçek zamanlı bir oyun döngüsü ve fizik motoru ile **Three.js** destekli üç boyutlu web arayüzünü tek bir sunucu mimarisinde birleştiren bir yazılım tasarım kalıpları projesidir. Sistem, oyun döngüsünü, fizik/çarpışma adımlarını ve varlık durumlarını backend tarafında yönetirken; **WebSocket** ve **REST API** aracılığıyla tarayıcıdaki 3B arayüzü anlık olarak senkronize eder.
+Bu proje, Python (**FastAPI**) tabanlı gerçek zamanlı bir oyun döngüsü ve fizik motoru ile **Three.js** destekli üç boyutlu web arayüzünü tek bir sunucu mimarisinde birleştiren bir yazılım tasarım kalıpları projesidir. Sistem, oyun döngüsünü, fizik/çarpışma adımlarını, girdi/komut akışını ve varlık durumlarını backend tarafında yönetirken; **WebSocket** ve **REST API** aracılığıyla tarayıcıdaki 3B arayüzü anlık olarak senkronize eder.
 
 ---
 
 ## 🎯 Projenin Amacı ve Çalışma Mantığı
 
-Projenin temel amacı, oyun mekaniklerini (döngü kontrolü, oyuncu hareket ve saldırı durumları, düşman üretimi, sahne hiyerarşisi, olay takibi ve simülasyon adımı yürütme) modüler, okunabilir ve genişletilebilir bir yapıda kurgulamaktır.
+Projenin temel amacı, oyun mekaniklerini (döngü kontrolü, oyuncu hareket ve saldırı durumları, düşman üretimi, sahne hiyerarşisi, olay takibi, komut yürütme, arayüz/veri uyarlama ve adım yürütme akışı) modüler, okunabilir, test edilebilir ve genişletilebilir bir yapıda kurgulamaktır.
 
-- **Backend (`FastAPI` & `Uvicorn`):** Oyun motorunu (`GameEngine`), fizik güncellemelerini, tasarım kalıbı bileşenlerini ve çift yönlü WebSocket iletişimini yönetir. Aynı zamanda `frontend/` klasöründeki arayüz dosyalarını sunarak tüm sistemi tek port (`8000`) üzerinden çalıştırır.
-- **Frontend (`Three.js`, HTML, CSS, JavaScript):** Backend'den gelen anlık durum verilerini (`snapshot`) işleyerek 3B sahneyi, karakter ve düşman modellerini, saldırı görsellerini, canlı sahne ağacını ve olay günlüğünü gerçek zamanlı olarak günceller.
+- **Backend (`FastAPI` & `Uvicorn`):** Oyun motorunu (`GameEngine`), fizik ve çarpışma güncellemelerini, `backend/app/patterns/` altındaki tasarım kalıbı bileşenlerini ve çift yönlü WebSocket iletişimini yönetir. Aynı zamanda `frontend/` klasöründeki statik arayüz dosyalarını sunarak tüm sistemi tek port (`8000`) üzerinden çalıştırır.
+- **Frontend (`Three.js`, HTML, CSS, JavaScript):** Backend'den gelen anlık durum verilerini (`snapshot`) işleyerek 3B sahneyi, karakter ve düşman modellerini, saldırı görsellerini, canlı sahne ağacını (`Composite Sahne Ağacı`) ve olay günlüğünü (`Observer & Olay Günlüğü`) gerçek zamanlı olarak günceller.
 
 ---
 
-## 🧩 Kullanılan Tasarım Kalıpları (Design Patterns)
+## 🧩 Kullanılan Tasarım Kalıpları (Design Patterns) ve Görevleri
 
-Projede tasarım kalıpları prensipleri doğrultusunda temel yapısal ve davranışsal kalıplar `backend/app/patterns/` altında modüler olarak uygulanmıştır:
+Projede `backend/app/patterns/` paketi altında aşağıdaki tasarım kalıpları modüler olarak uygulanmıştır; her birinin amacı ve projedeki işlevi aşağıda detaylandırılmıştır:
 
-### 1. Factory Method (Fabrika Kalıbı)
-- **Ne İşe Yarar?** Farklı özelliklere, boyutlara ve can değerlerine (`HP`) sahip düşman birimlerinin (`Goblin` ve `Boss`) oluşturulma sürecini ana oyun döngüsünden ve arayüz tetikleyicilerinden ayırır.
-- **Projede Nasıl Kullanılır?** Arayüzdeki düşman ekleme kontrolleri (`+ Goblin`, `+ Boss`) üzerinden gelen isteklerle ilgili düşman türü kendi özellikleriyle üretilir ve sahneye eklenir. Yeni bir düşman tipi eklendiğinde çekirdek döngü kodunun değiştirilmesi gerekmez.
+### 1. Factory Method (Fabrika Metodu Kalıbı)
+- **Ne İşe Yarar?** Nesne üretim mantığını doğrudan çağıran koddan (oyun döngüsü veya API/UI tetikleyicileri) ayırır; yeni bir nesne tipi eklendiğinde mevcut döngü kodunu değiştirmeden üretim fabrikaları üzerinden üretilmesini sağlar.
+- **Projede Nasıl Kullanılır?** Arayüzdeki düşman ekleme kontrolleri (`+ Goblin`, `+ Boss`) üzerinden gelen isteklerde ilgili fabrika (`GoblinFactory`, `BossFactory`) seçilen düşmanı kendi `HP`, boyut ve davranış özellikleriyle oluşturup sahneye ekler.
 
 ### 2. State Pattern (Durum Kalıbı)
-- **Ne İşe Yarar?** Oyuncunun oyun içindeki farklı hallerini karmaşık koşul blokları yerine ayrı durum sınıflarıyla yönetir.
-- **Projede Nasıl Kullanılır?** Oyuncunun bekleme, hareket ve saldırı gibi durumları aktif hale geldikçe hareket davranışı, saldırı etkisi, kılıç/saldırı halkası görselleştirmesi ve durum bilgisi anlık olarak değişir.
+- **Ne İşe Yarar?** Bir nesnenin iç durumu değiştiğinde davranışını değiştirmesini sağlar; bunu uzun ve karmaşık `if/else` blokları yerine ayrı durum sınıflarıyla yönetir.
+- **Projede Nasıl Kullanılır?** Oyuncunun bekleme (`Idle`), hareket veya saldırı (`Attacking`) gibi durumları değiştiğinde hareket kabiliyeti, saldırı etkisi, görsel geri bildirimler ve durum bilgisi ilgili durum sınıfı üzerinden yönetilir.
 
 ### 3. Observer Pattern (Gözlemci Kalıbı)
-- **Ne İşe Yarar?** Oyun motoru içinde oluşan olayların, motoru doğrudan değiştirmeden ilgili dinleyicilere ve arayüz panellerine aktarılmasını sağlar.
-- **Projede Nasıl Kullanılır?** Döngünün başlatılması/duraklatılması, hasar alma veya düşman oluşturma gibi olaylar gerçekleştiğinde olay günlüğü (`Observer & Olay Günlüğü`), özet verileri ve ses ipuçları eşzamanlı olarak güncellenir.
+- **Ne İşe Yarar?** Bir nesnede (yayıncı/konu) önemli bir olay gerçekleştiğinde, ona bağlı gözlemcilerin otomatik olarak bilgilendirilmesini sağlar; böylece olay üreten motor ile olayları tüketen bileşenler birbirine sıkı bağlı kalmaz.
+- **Projede Nasıl Kullanılır?** Döngünün başlatılması/duraklatılması, hasar alınması veya düşman üretilmesi gibi olaylarda olay günlüğü (`Observer & Olay Günlüğü`), durum panelleri ve ses/bildirim dinleyicileri eşzamanlı olarak güncellenir.
 
 ### 4. Composite Pattern (Bileşik Kalıp)
-- **Ne İşe Yarar?** Sahnedeki tekil nesneleri ve nesne gruplarını ağaç hiyerarşisinde aynı mantıkla yönetmeyi sağlar.
-- **Projede Nasıl Kullanılır?** Ana sahne (`ArenaScene`), oyuncu (`Hero`), düşman grupları (`Wave Squad`) ve bireysel düşman düğümleri (`Leaf`) hiyerarşik bir ağaç yapısında tutulur ve arayüzdeki **Composite Sahne Ağacı** panelinde canlı olarak görüntülenir.
+- **Ne İşe Yarar?** Bireysel nesneleri (`Leaf`) ve nesne gruplarını (`Composite`) aynı temel arayüz altında toplayarak ağaç hiyerarşisinde tek tip işlem yapılmasını sağlar.
+- **Projede Nasıl Kullanılır?** Ana arena sahnesi (`ArenaScene`), oyuncu (`Hero`), düşman grupları (`Wave Squad`) ve tekil düşman birimleri hiyerarşik bir ağaç yapısında tutulur ve arayüzdeki **Composite Sahne Ağacı** panelinde canlı olarak gösterilir.
 
-### 5. Facade Pattern (Cephe / Basitleştirilmiş Arayüz Kalıbı)
-- **Ne İşe Yarar?** Alt sistemdeki adım çalıştırma ve durum alma işlemlerini tek ve sade bir arayüzde (`GameEngineFacade.step_and_snapshot`) toplar.
-- **Projede Nasıl Kullanılır?** Kontrol ve WebSocket katmanları motorun iç ayrıntılarına doğrudan bağımlı kalmadan simülasyon adımını ilerletip güncel durum görüntüsünü (`snapshot`) tek çağrıyla alabilir.
+### 5. Command Pattern (Komut Kalıbı)
+- **Ne İşe Yarar?** Bir isteği veya işlemi (örneğin hareket ya da zıplama/aksiyon komutunu) bağımsız bir nesne olarak kapsüller; komutu isteyen katman ile komutu çalıştıran motoru birbirinden ayırır ve komutların sıraya alınmasını, tetiklenmesini veya kaydedilmesini kolaylaştırır.
+- **Projede Nasıl Kullanılır?** `CommandInvoker` ve komut sınıfları (`GameCommand`, `MoveCommand`, `JumpCommand`), oyuncu veya istemci girdilerini doğrudan motor metodlarına sert bağlı olmadan işleyerek yürütür.
 
-### 6. Template Method Pattern (Şablon Metot Kalıbı)
-- **Ne İşe Yarar?** Her simülasyon adımının (`SimulationStepTemplate.run_tick`) çalışma sırasını üst sınıfta sabitlerken belirli adımların özelleştirilmesine olanak tanır.
-- **Projede Nasıl Kullanılır?** `StandardGameTick` ve temel şablon sınıfı; durum/zaman doğrulama (`validate_state`), fizik güncelleme (`update_physics`), kural uygulama (`apply_rules`) ve durum paketi oluşturma (`build_snapshot`) adımlarını sırasıyla yürütür.
+### 6. Adapter Pattern (Adaptör / Uyarlayıcı Kalıbı)
+- **Ne İşe Yarar?** Arayüzü veya veri biçimi uyumsuz olan iki bileşenin birbiriyle çalışabilmesi için araya bir çevirici/uyarlayıcı katman koyar; mevcut sınıfların yapısını bozmadan uyumluluk sağlar.
+- **Projede Nasıl Kullanılır?** `WebSocketInputAdapter` ve `StateSnapshotAdapter`, dışarıdan gelen WebSocket/istemci girdilerini ve motorun iç durum verilerini (`snapshot`) hedef katmanların beklediği biçime uyarlar.
 
-*(Not: Katman ve veri uyumlamaları için `Command` ve `Adapter` bileşenleri de `backend/app/patterns/` paketinde yer alır.)*
+### 7. Facade Pattern (Cephe / Basitleştirilmiş Arayüz Kalıbı)
+- **Ne İşe Yarar?** Alt sistemdeki birden fazla adımı veya iç çağrıyı tek, sade ve anlaşılır bir arayüz arkasında toplar; dış katmanların iç karmaşıklığa doğrudan bağımlı olmasını engeller.
+- **Projede Nasıl Kullanılır?** `GameEngineFacade`, `step_and_snapshot` metodu aracılığıyla simülasyon adımını ilerletme (`step` veya `update`) ve güncel durum görüntüsünü (`snapshot`) alma işlemlerini tek çağrıda birleştirir.
+
+### 8. Template Method Pattern (Şablon Metot Kalıbı)
+- **Ne İşe Yarar?** Bir algoritmanın veya işlem akışının genel iskeletini ve adım sırasını üst sınıfta sabitlerken, bazı adımların alt sınıflarca özelleştirilmesine izin verir.
+- **Projede Nasıl Kullanılır?** `SimulationStepTemplate` ve `StandardGameTick`, her simülasyon adımında (`run_tick`) `validate_state` $\rightarrow$ `update_physics` $\rightarrow$ `apply_rules` $\rightarrow$ `build_snapshot` sırasını koruyarak tutarlı bir döngü yürütür.
 
 ---
 
@@ -67,11 +73,13 @@ Yapılan kod ve dokümantasyon değişiklikleri GitHub deposunun `main` dalına 
 
 ---
 
+## 📂 Proje Klasör Yapısı
+
 ```text
 mini-game-physics-engine/
 ├── backend/
 │   ├── app/
-│   │   ├── patterns/        # Factory, State, Observer, Composite, Facade, Template, Command ve Adapter modülleri
+│   │   ├── patterns/        # Factory, State, Observer, Composite, Command, Adapter, Facade ve Template modülleri
 │   │   ├── __init__.py
 │   │   ├── main.py          # FastAPI uygulaması, WebSocket bağlantısı ve statik dosya sunumu
 │   │   ├── engine.py        # GameEngine oyun döngüsü ve fizik hesaplamaları

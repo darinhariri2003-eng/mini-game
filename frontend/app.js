@@ -1,6 +1,6 @@
 
-const API_BASE = "http://127.0.0.1:8085";
-const WS_URL = "ws://127.0.0.1:8085/ws";
+const API_BASE = "http://127.0.0.1:8000";
+const WS_URL = "ws://127.0.0.1:8000/ws";
 
 const container = document.getElementById("sceneContainer");
 let ws = null;
@@ -392,4 +392,4 @@ function animate3D() {
   renderer.render(scene, camera);
 }
 animate3D();
-connectWS();
+connectWS(); 

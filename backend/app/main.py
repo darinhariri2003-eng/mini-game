@@ -1,6 +1,10 @@
 import asyncio
+from pathlib import Path
+
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .engine import GameEngine
 from .models import InputPayload, SpawnPayload
@@ -16,6 +20,8 @@ app.add_middleware(
 )
 
 engine = GameEngine()
+
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 
 @app.get("/api/state")
@@ -61,11 +67,11 @@ def trigger_attack():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
-    await websocket.send_json(engine.get_snapshot())
     try:
+        await websocket.send_json(engine.get_snapshot())
         while True:
             try:
-                msg = await asyncio.wait_for(websocket.receive_json(), timeout=0.016)
+                msg = await asyncio.wait_for(websocket.receive_json(), timeout=1.0 / 60.0)
                 mtype = msg.get("type")
                 if mtype == "input":
                     engine.player.set_input(float(msg.get("mx", 0.0)), float(msg.get("my", 0.0)))
@@ -87,6 +93,13 @@ async def websocket_endpoint(websocket: WebSocket):
             if engine.running:
                 snap = engine.step(1.0 / 60.0)
                 await websocket.send_json(snap)
-            await asyncio.sleep(1.0 / 60.0)
-    except WebSocketDisconnect:
+    except (WebSocketDisconnect, RuntimeError):
         pass
+
+
+if FRONTEND_DIR.exists():
+    @app.get("/")
+    def serve_index():
+        return FileResponse(FRONTEND_DIR / "index.html")
+
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

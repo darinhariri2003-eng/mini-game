@@ -9,6 +9,21 @@ from fastapi.staticfiles import StaticFiles
 from .engine import GameEngine
 from .models import InputPayload, SpawnPayload
 
+from app.patterns import CommandInvoker, StateSnapshotAdapter, WebSocketInputAdapter
+
+invoker = CommandInvoker()
+
+# WebSocket mesajı alındığında (örnek akış):
+# data = await websocket.receive_json()
+# command = WebSocketInputAdapter.to_command(data)
+# invoker.enqueue(command)
+# step_results = invoker.run_all(engine)
+# formatted_state = StateSnapshotAdapter.adapt_state(step_results[-1] if step_results else {})
+
+
+
+
+  
 app = FastAPI(title="Mini Game Physics & Loop Engine")
 
 app.add_middleware(

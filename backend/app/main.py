@@ -10,8 +10,6 @@ from .engine import GameEngine
 from .models import InputPayload, SpawnPayload
 from app.patterns import (
     CommandInvoker,
-    GameEngineFacade,
-    StandardGameTick,
     StateSnapshotAdapter,
     WebSocketInputAdapter,
 )
@@ -28,8 +26,6 @@ app.add_middleware(
 
 # Motor ve tasarım kalıbı nesneleri tanımlanır
 engine = GameEngine()
-simulation_step = StandardGameTick()
-game_facade = GameEngineFacade(engine)
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
@@ -48,8 +44,7 @@ def control_action(action: str):
         engine.running = False
         engine.record_event("Observer", "Game loop paused (running=False)")
     elif action == "step":
-        # Template Method adımı ile tek adım simülasyon çalıştırılır
-        return simulation_step.run_tick(engine, dt=1.0 / 60.0)
+        return engine.step(1.0 / 60.0)
     elif action == "reset":
         engine.reset()
     elif action == "revive":
@@ -95,9 +90,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 elif mtype == "toggle_run":
                     engine.running = bool(msg.get("running", not engine.running))
                 elif mtype == "step":
-                    # Facade üzerinden adım çalıştırılıp anlık durum alınır
-                    result = game_facade.step_and_snapshot(dt=1.0 / 60.0)
-                    snap = result["snapshot"]
+                    snap = engine.step(1.0 / 60.0)
                     await websocket.send_json(snap)
                     continue
                 elif mtype == "reset":

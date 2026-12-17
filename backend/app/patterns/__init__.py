@@ -5,6 +5,7 @@ from .composite import (
     GameObject,
     GameObjectGroup,
 )
+from .facade import GameEngineFacade
 from .factory import (
     Boss,
     BossFactory,
@@ -26,36 +27,34 @@ from .state import (
     PlayerContext,
     PlayerState,
 )
+from .template import SimulationStepTemplate, StandardGameTick
 
 __all__ = [
-    # Adapter
     "StateSnapshotAdapter",
     "WebSocketInputAdapter",
-    # Command
     "CommandInvoker",
     "GameCommand",
     "JumpCommand",
     "MoveCommand",
-    # Composite
     "BaseCharacter",
     "GameObject",
     "GameObjectGroup",
-    # Factory
+    "GameEngineFacade",
     "Boss",
     "BossFactory",
     "Enemy",
     "EnemyFactory",
     "Goblin",
     "GoblinFactory",
-    # Observer
     "AudioEngine",
     "GameLoopSubject",
     "GameObserver",
     "UINotifier",
-    # State
     "AttackingState",
     "DeadState",
     "IdleState",
     "PlayerContext",
     "PlayerState",
+    "SimulationStepTemplate",
+    "StandardGameTick",
 ]

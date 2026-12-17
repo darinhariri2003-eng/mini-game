@@ -9,6 +9,12 @@ class WebSocketInputAdapter:
     def to_command(payload: Dict[str, Any]) -> GameCommand:
         action = str(payload.get("action") or payload.get("type") or "").lower()
 
+        if action == "input":
+            return MoveCommand(
+                dx=float(payload.get("mx", 0.0)),
+                dy=float(payload.get("my", 0.0)),
+            )
+
         if action in {"move", "walk", "run"}:
             return MoveCommand(
                 dx=float(payload.get("dx", 0.0)),

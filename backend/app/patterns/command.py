@@ -23,6 +23,8 @@ class MoveCommand(GameCommand):
             return engine.move(self.dx, self.dy, self.dz)
         if hasattr(engine, "apply_input"):
             return engine.apply_input({"action": "move", "dx": self.dx, "dy": self.dy, "dz": self.dz})
+        if hasattr(engine, "player") and hasattr(engine.player, "set_input"):
+            return engine.player.set_input(self.dx, self.dy)
         return {"action": "move", "dx": self.dx, "dy": self.dy, "dz": self.dz}
 
 

@@ -49,11 +49,11 @@ Projede `backend/app/patterns/` paketi altında aşağıdaki tasarım kalıplar�
 
 #### 1. Eklenecek Özellikler
 Proje, eğitmen notundaki listeden seçilen iki tasarım kalıbı (**Command** ve **Adapter**) ile genişletilmiştir:
-- **Command Kalıbı (`GameCommand`, `MoveCommand`, `JumpCommand`, `CommandInvoker`):** Oyuncu hareket veya aksiyon isteklerini (örneğin hareket ve zıplama komutları) bağımsız komut nesneleri olarak kapsüller ve `CommandInvoker` üzerinden yürütür. Böylece girdi/kontrol katmanı ile oyun motorunun iç metotları birbirinden ayrılır.
-- **Adapter Kalıbı (`WebSocketInputAdapter`, `StateSnapshotAdapter`):** Dışarıdan gelen istemci/WebSocket girdi verilerini ve oyun motorunun ürettiği durum görüntüsünü (`snapshot`) hedef katmanların beklediği biçime dönüştürür; mevcut sınıf yapıları bozulmadan veri ve arayüz uyumu sağlanır.
+- **Command Kalıbı (`GameCommand`, `MoveCommand`, `JumpCommand`, `CommandInvoker`):** WebSocket üzerinden gelen oyuncu hareket isteği bir `MoveCommand` nesnesine dönüştürülür ve bağlantıya ait `CommandInvoker` tarafından çalıştırılır. Böylece iletişimi alan katman motorun oyuncu metotlarını doğrudan çağırmaz; yeni komut türleri de ayrı komut sınıflarıyla eklenebilir.
+- **Adapter Kalıbı (`WebSocketInputAdapter`):** Tarayıcının gönderdiği `{type: "input", mx, my}` biçimindeki hareket mesajı, motor komutlarının kullandığı `MoveCommand(dx, dy)` biçimine çevrilir. İstemci protokolü ile komut arayüzü arasındaki uyumsuzluk, mevcut istemciyi veya motor API'sini değiştirmeden giderilir.
 
 #### 2. Bu Kalıpların Seçilme Nedenleri
-Gerçek zamanlı oyun döngüsünde istemci girdileri ile sunucu/motor durum akışı farklı biçimlerde ve zamanlamalarda gelir. **Command** kalıbı, kullanıcı ve kontrol işlemlerini standart nesnelere dönüştürerek komut yürütmeyi esnek ve yönetilebilir hale getirir. **Adapter** kalıbı ise WebSocket mesajları ile motor durum yapıları arasındaki format/arayüz uyumsuzluklarını temiz bir uyarlayıcı katmanında çözerek kod tekrarını ve doğrudan bağımlılığı azaltır.
+Gerçek zamanlı oyunda tarayıcı hareketi `{mx, my}` koordinatlarıyla bildirirken motor komut katmanı `dx, dy` alanlarıyla çalışır. **Adapter** bu iki arayüz arasında çeviri yapar; **Command** ise çevrilmiş isteği, çalıştırılabilir ve bağlantı bazında yönetilebilir bir nesne olarak kapsüller. Böylece WebSocket protokolü ile motorun iç uygulaması birbirine sıkı bağlanmaz.
 
 #### 3. Benzer / Karıştırılabilir Kalıplardan Farkları
 - **Command ile Strategy Arasındaki Fark:** *Command*, yürütülecek bir isteği veya işlemi ("ne yapılacağını") nesne olarak kapsüller; *Strategy* ise bir işin nasıl hesaplanacağını belirleyen değiştirilebilir bir algoritmayı ("hangi yöntemle yapılacağını") temsil eder.

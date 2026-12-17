@@ -30,7 +30,6 @@ app.add_middleware(
 engine = GameEngine()
 simulation_step = StandardGameTick()
 game_facade = GameEngineFacade(engine)
-invoker = CommandInvoker()
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
@@ -79,6 +78,7 @@ def trigger_attack():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
+    invoker = CommandInvoker()
     try:
         await websocket.send_json(engine.get_snapshot())
         while True:
@@ -86,7 +86,8 @@ async def websocket_endpoint(websocket: WebSocket):
                 msg = await asyncio.wait_for(websocket.receive_json(), timeout=1.0 / 60.0)
                 mtype = msg.get("type")
                 if mtype == "input":
-                    engine.player.set_input(float(msg.get("mx", 0.0)), float(msg.get("my", 0.0)))
+                    invoker.enqueue(WebSocketInputAdapter.to_command(msg))
+                    invoker.run_all(engine)
                 elif mtype == "attack":
                     engine.player.attack(engine)
                 elif mtype == "spawn":

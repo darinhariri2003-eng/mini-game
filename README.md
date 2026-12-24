@@ -9,6 +9,7 @@ Bu proje, Python (**FastAPI**) tabanlı gerçek zamanlı bir oyun döngüsü ve 
 Projenin temel amacı, oyun mekaniklerini (döngü kontrolü, oyuncu hareket ve saldırı durumları, düşman üretimi, sahne hiyerarşisi, olay takibi, komut yürütme ve veri/arayüz uyarlama) modüler, okunabilir ve genişletilebilir bir yapıda kurgulamaktır.
 
 - **Backend (`FastAPI` & `Uvicorn`):** Oyun motorunu (`GameEngine`), fizik güncellemelerini, `backend/app/patterns/` altındaki tasarım kalıbı bileşenlerini ve çift yönlü WebSocket iletişimini yönetir. Aynı zamanda `frontend/` klasöründeki statik arayüz dosyalarını sunarak tüm sistemi tek port (`8000`) üzerinden çalıştırır.
+- **Facade ve Iterator:** REST uç noktaları `GameFacade` üzerinden oyun motoruna erişir; `/api/scene/objects` uç noktası ise Composite sahne ağacını `GameObjectIterator` ile düz bir nesne listesi olarak sunar.
 - **Frontend (`Three.js`, HTML, CSS, JavaScript):** Backend'den gelen anlık durum verilerini (`snapshot`) işleyerek 3B sahneyi, karakter ve düşman modellerini, saldırı görsellerini, canlı sahne ağacını (`Composite Sahne Ağacı`) ve olay günlüğünü (`Observer & Olay Günlüğü`) gerçek zamanlı olarak günceller.
 
 ---
@@ -41,28 +42,36 @@ Projede `backend/app/patterns/` paketi altında aşağıdaki tasarım kalıplar�
 - **Ne İşe Yarar?** Bireysel nesneleri ve nesne gruplarını aynı temel arayüz altında toplayarak ağaç hiyerarşisinde tek tip işlem yapılmasını sağlar.
 - **Projede Nasıl Kullanılır?** Ana sahne, oyuncu, düşman grupları ve bireysel düşman düğümleri hiyerarşik bir ağaç yapısında tutulur ve arayüzdeki **Composite Sahne Ağacı** panelinde canlı olarak gösterilir.
 
+### 7. Facade Pattern (Cephe Kalıbı)
+- **Ne İşe Yarar?** Bir alt sistemdeki birden fazla bileşene erişimi, istemci için daha sade ve tek bir giriş noktası arkasında toplar.
+- **Projede Nasıl Kullanılır?** `GameFacade`, FastAPI uç noktalarının oyun durumunu okuma, kontrol etme, düşman üretme, girdi verme ve saldırı başlatma işlemlerini tek bir nesne üzerinden gerçekleştirmesini sağlar.
+
+### 8. Iterator Pattern (Yineleyici Kalıbı)
+- **Ne İşe Yarar?** Bir koleksiyonun iç temsilini açığa çıkarmadan elemanlarının sırayla dolaşılmasını sağlar.
+- **Projede Nasıl Kullanılır?** `GameObjectIterator`, Composite sahne ağacını derinlik öncelikli sırayla dolaşır. `GameFacade` bu iterator'ı kullanarak `GET /api/scene/objects` uç noktasında sahne nesnelerini düz bir liste halinde sunar.
+
 ---
 
 ## 📄 Tasarım Kalıpları Genişletme Raporu (1 Sayfa)
 
-**Başlık:** Mini Fizik ve Oyun Döngüsü Motorunun (`mini-game`) **Command** ve **Adapter** Tasarım Kalıplarıyla Genişletilmesi
+**Başlık:** Mini Fizik ve Oyun Döngüsü Motorunun (`mini-game`) **Facade** ve **Iterator** Tasarım Kalıplarıyla Genişletilmesi
 
 #### 1. Eklenecek Özellikler
-Proje, eğitmen notundaki listeden seçilen iki tasarım kalıbı (**Command** ve **Adapter**) ile genişletilmiştir:
-- **Command Kalıbı (`GameCommand`, `MoveCommand`, `JumpCommand`, `CommandInvoker`):** WebSocket üzerinden gelen oyuncu hareket isteği bir `MoveCommand` nesnesine dönüştürülür ve bağlantıya ait `CommandInvoker` tarafından çalıştırılır. Böylece iletişimi alan katman motorun oyuncu metotlarını doğrudan çağırmaz; yeni komut türleri de ayrı komut sınıflarıyla eklenebilir.
-- **Adapter Kalıbı (`WebSocketInputAdapter`):** Tarayıcının gönderdiği `{type: "input", mx, my}` biçimindeki hareket mesajı, motor komutlarının kullandığı `MoveCommand(dx, dy)` biçimine çevrilir. İstemci protokolü ile komut arayüzü arasındaki uyumsuzluk, mevcut istemciyi veya motor API'sini değiştirmeden giderilir.
+Proje, eğitmen notundaki listeden seçilen iki tasarım kalıbı (**Facade** ve **Iterator**) ile genişletilmiştir:
+- **Facade Kalıbı (`GameFacade`):** REST API'nin oyun motoruna erişimi tek bir sade arayüzde toplanmıştır. Durumu görüntüleme, oyun döngüsünü başlatma/durdurma, adım ilerletme, sıfırlama, oyuncuyu canlandırma, düşman üretme, oyuncu girdisi gönderme ve saldırı başlatma işlemleri cephe üzerinden yapılır. Böylece uç nokta işleyicileri bu işlemlerin motor içindeki karşılıklarını ve koordinasyonunu bilmek zorunda kalmaz.
+- **Iterator Kalıbı (`GameObjectIterator`):** Sahne kökünden başlayıp grupların çocuklarını derinlik öncelikli dolaşan bir yineleyici eklenmiştir. Yeni `GET /api/scene/objects` uç noktası bu dolaşımı kullanarak sahne hiyerarşisindeki düğümleri kimlik, ad, tür ve uygun düğümlerde rol/canlılık bilgileriyle düz bir liste olarak döndürür. Listeleme kodu, düğümlerin hangi grupta ne şekilde saklandığını kendisi yönetmez.
 
 #### 2. Bu Kalıpların Seçilme Nedenleri
-Gerçek zamanlı oyunda tarayıcı hareketi `{mx, my}` koordinatlarıyla bildirirken motor komut katmanı `dx, dy` alanlarıyla çalışır. **Adapter** bu iki arayüz arasında çeviri yapar; **Command** ise çevrilmiş isteği, çalıştırılabilir ve bağlantı bazında yönetilebilir bir nesne olarak kapsüller. Böylece WebSocket protokolü ile motorun iç uygulaması birbirine sıkı bağlanmaz.
+Mevcut motor; oyuncu, düşman üreticileri, sahne ağacı ve olay sistemi gibi ayrı sorumlulukları olan bileşenlerden oluşur. `GameFacade`, API katmanındaki tekrar eden doğrudan motor erişimlerini sadeleştirirken motorun mevcut işleyişini korur. Iterator ise sahne ağacı büyüdüğünde veya yeni grup katmanları eklendiğinde, sahne nesnelerini listeleyen istemcinin dolaşım algoritmasını değiştirmesini önler. Bu iki özellik birlikte, mevcut REST kontrolünü basitleştirir ve sahne ağacının hata ayıklama/inceleme için sorgulanmasını sağlar.
 
 #### 3. Benzer / Karıştırılabilir Kalıplardan Farkları
-- **Command ile Strategy Arasındaki Fark:** *Command*, yürütülecek bir isteği veya işlemi ("ne yapılacağını") nesne olarak kapsüller; *Strategy* ise bir işin nasıl hesaplanacağını belirleyen değiştirilebilir bir algoritmayı ("hangi yöntemle yapılacağını") temsil eder.
-- **Command ile Method Call / Callback Arasındaki Fark:** Doğrudan metot çağrısı veya basit callback yerine *Command*, işlemi parametreleri ve bağlamıyla birlikte ayrı bir nesne olarak taşır, sıraya alma veya merkezi yürütücü (`Invoker`) üzerinden tetikleme imkânı sunar.
-- **Adapter ile Facade Arasındaki Fark:** *Adapter*, uyumsuz iki arayüz veya veri biçimini birbirine uyumlu hale getirmek için çeviri yapar; *Facade* ise karmaşık bir alt sisteme veya birden fazla işleme tek ve sade bir giriş noktası sunar.
-- **Adapter ile Decorator Arasındaki Fark:** *Decorator*, mevcut bir nesneye arayüzünü koruyarak yeni davranışlar ekler; *Adapter* ise nesnenin davranışını süslemekten ziyade arayüzünü veya veri formatını başka bir tarafın beklediği şekle dönüştürür.
+- **Facade ile Adapter arasındaki fark:** Adapter, uyumsuz arayüzleri birbirine uydurmak için çağrıları/verileri dönüştürür. Facade ise uyumsuzluk çevirmek zorunda değildir; bir alt sistemin birden çok işlevini istemciye daha sade bir giriş noktasıyla sunar. `GameFacade`, API isteğini başka bir protokole dönüştürmek yerine ilgili motor işlemini çağırıp sonucu döndürür.
+- **Facade ile Mediator arasındaki fark:** Mediator, birden fazla eş düzey bileşenin birbirleriyle nasıl haberleşeceğini merkezileştirir. Facade'ın temel amacı bileşenler arası iletişimi düzenlemek değil, alt sistemin istemciye görünen kullanımını basitleştirmektir.
+- **Iterator ile Composite arasındaki fark:** Composite, sahne düğümlerini yaprak/grup olarak hiyerarşik biçimde yapılandırır ve bu yapıya tek tip işlemler uygular. Iterator ise bu hiyerarşiyi kurmaz; var olan düğümlerin sırayla dolaşılma biçimini sağlar. Bu projede Composite ağaç yapısını, Iterator da ağacı düz listeye çeviren dolaşımı sağlar.
+- **Iterator ile Generator arasındaki fark:** Generator Python'da yinelenebilir sonuçlar üretmenin dil özelliği/uygulama tekniğidir; Iterator kalıbı ise dolaşım sorumluluğunu koleksiyondan ayıran tasarım yaklaşımıdır. Buradaki `GameObjectIterator`, kendi dolaşım durumunu (`_pending`) tutan ayrı bir nesnedir.
 
 #### 4. GitHub Güncellemeleri ve Teslim Süreci
-Yapılan kod ve dokümantasyon değişiklikleri GitHub deposunun `main` dalına aktarılır; son gönderim tarihinden bir hafta sonrasına kadar olan süre (`25.12.2026`) dikkate alınarak repoda **en az 2 farklı günde** `commit` bulunması sağlanır.
+Kod ve dokümantasyon değişiklikleri GitHub deposuna son gönderim tarihinden bir hafta sonrasına, yani **08.01.2027** tarihine kadar aktarılmalıdır. Ödev koşulu gereği GitHub deposunda en az iki farklı takvim gününde commit bulunması beklenir; bu koşulun teslimden önce depo geçmişinde ayrıca doğrulanması gerekir.
 
 ---
 
@@ -72,7 +81,7 @@ Yapılan kod ve dokümantasyon değişiklikleri GitHub deposunun `main` dalına 
 mini-game-physics-engine/
 ├── backend/
 │   ├── app/
-│   │   ├── patterns/        # Command, Adapter, Factory, State, Observer ve Composite modülleri
+│   │   ├── patterns/        # Command, Adapter, Factory, State, Observer, Composite, Facade ve Iterator
 │   │   ├── __init__.py
 │   │   ├── main.py          # FastAPI uygulaması, WebSocket bağlantısı ve statik dosya sunumu
 │   │   ├── engine.py        # GameEngine oyun döngüsü ve fizik hesaplamaları

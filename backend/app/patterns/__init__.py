@@ -13,6 +13,8 @@ from .factory import (
     Goblin,
     GoblinFactory,
 )
+from .facade import GameFacade
+from .iterator import GameObjectIterator
 from .observer import (
     AudioEngine,
     GameLoopSubject,
@@ -43,6 +45,8 @@ __all__ = [
     "EnemyFactory",
     "Goblin",
     "GoblinFactory",
+    "GameFacade",
+    "GameObjectIterator",
     "AudioEngine",
     "GameLoopSubject",
     "GameObserver",

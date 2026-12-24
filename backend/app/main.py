@@ -10,6 +10,7 @@ from .engine import GameEngine
 from .models import InputPayload, SpawnPayload
 from app.patterns import (
     CommandInvoker,
+    GameFacade,
     StateSnapshotAdapter,
     WebSocketInputAdapter,
 )
@@ -26,48 +27,39 @@ app.add_middleware(
 
 # Motor ve tasarım kalıbı nesneleri tanımlanır
 engine = GameEngine()
+game = GameFacade(engine)
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 
 @app.get("/api/state")
 def get_state():
-    return engine.get_snapshot()
+    return game.get_snapshot()
 
 
 @app.post("/api/control/{action}")
 def control_action(action: str):
-    if action == "start":
-        engine.running = True
-        engine.record_event("Observer", "Game loop started (running=True)")
-    elif action == "pause":
-        engine.running = False
-        engine.record_event("Observer", "Game loop paused (running=False)")
-    elif action == "step":
-        return engine.step(1.0 / 60.0)
-    elif action == "reset":
-        engine.reset()
-    elif action == "revive":
-        engine.player.revive(engine)
-    return engine.get_snapshot()
+    return game.control(action)
 
 
 @app.post("/api/spawn")
 def spawn_enemy(payload: SpawnPayload):
-    engine.spawn_enemy(payload.enemy_type)
-    return engine.get_snapshot()
+    return game.spawn_enemy(payload.enemy_type)
 
 
 @app.post("/api/input")
 def set_input(payload: InputPayload):
-    engine.player.set_input(payload.mx, payload.my)
-    return {"ok": True}
+    return game.set_input(payload.mx, payload.my)
 
 
 @app.post("/api/attack")
 def trigger_attack():
-    started = engine.player.attack(engine)
-    return {"ok": started, "state": engine.player.state.name}
+    return game.attack()
+
+
+@app.get("/api/scene/objects")
+def get_scene_objects():
+    return game.get_scene_objects()
 
 
 @app.websocket("/ws")

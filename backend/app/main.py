@@ -11,7 +11,6 @@ from .models import InputPayload, SpawnPayload
 from app.patterns import (
     CommandInvoker,
     GameFacade,
-    StateSnapshotAdapter,
     WebSocketInputAdapter,
 )
 

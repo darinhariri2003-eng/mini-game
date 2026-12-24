@@ -70,9 +70,6 @@ Mevcut motor; oyuncu, düşman üreticileri, sahne ağacı ve olay sistemi gibi 
 - **Iterator ile Composite arasındaki fark:** Composite, sahne düğümlerini yaprak/grup olarak hiyerarşik biçimde yapılandırır ve bu yapıya tek tip işlemler uygular. Iterator ise bu hiyerarşiyi kurmaz; var olan düğümlerin sırayla dolaşılma biçimini sağlar. Bu projede Composite ağaç yapısını, Iterator da ağacı düz listeye çeviren dolaşımı sağlar.
 - **Iterator ile Generator arasındaki fark:** Generator Python'da yinelenebilir sonuçlar üretmenin dil özelliği/uygulama tekniğidir; Iterator kalıbı ise dolaşım sorumluluğunu koleksiyondan ayıran tasarım yaklaşımıdır. Buradaki `GameObjectIterator`, kendi dolaşım durumunu (`_pending`) tutan ayrı bir nesnedir.
 
-#### 4. GitHub Güncellemeleri ve Teslim Süreci
-Kod ve dokümantasyon değişiklikleri GitHub deposuna son gönderim tarihinden bir hafta sonrasına, yani **08.01.2027** tarihine kadar aktarılmalıdır. Ödev koşulu gereği GitHub deposunda en az iki farklı takvim gününde commit bulunması beklenir; bu koşulun teslimden önce depo geçmişinde ayrıca doğrulanması gerekir.
-
 ---
 
 ## 📂 Proje Klasör Yapısı

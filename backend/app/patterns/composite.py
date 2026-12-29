@@ -24,6 +24,9 @@ class BaseCharacter(GameObject):
         self.role = role
 
     def update(self, dt: float, world_context: Dict[str, Any]) -> None:
+        if self.role == "player":
+            return
+
         if not self.entity.alive:
             return
 

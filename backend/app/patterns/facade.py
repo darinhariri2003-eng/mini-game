@@ -24,6 +24,8 @@ class GameFacade:
             self._engine.reset()
         elif action == "revive":
             self._engine.player.revive(self._engine)
+        else:
+            raise ValueError(f"Bilinmeyen oyun kontrolü: {action}")
         return self.get_snapshot()
 
     def spawn_enemy(self, enemy_type: str) -> Dict[str, Any]:

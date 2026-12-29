@@ -1,0 +1,68 @@
+import math
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from app import main
+from app.engine import GameEngine
+from app.patterns import GameFacade
+
+
+class TestGameApi(unittest.TestCase):
+    def setUp(self):
+        self.engine = GameEngine()
+        self.engine_patch = patch.object(main, "engine", self.engine)
+        self.game_patch = patch.object(main, "game", GameFacade(self.engine))
+        self.engine_patch.start()
+        self.game_patch.start()
+        self.addCleanup(self.game_patch.stop)
+        self.addCleanup(self.engine_patch.stop)
+        self.client = TestClient(main.app)
+
+    def test_state_endpoint_returns_game_snapshot(self):
+        response = self.client.get("/api/state")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["wave"], 1)
+        self.assertEqual(response.json()["player"]["id"], "player_1")
+
+    def test_homepage_serves_game_interface(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Mini Game Physics", response.text)
+
+    def test_control_endpoint_rejects_unknown_action(self):
+        response = self.client.post("/api/control/teleport")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Bilinmeyen oyun kontrolü", response.json()["detail"])
+
+    def test_input_endpoint_updates_player_input(self):
+        response = self.client.post("/api/input", json={"mx": 0.5, "my": -1.0})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"ok": True})
+        input_magnitude = math.hypot(0.5, -1.0)
+        self.assertAlmostEqual(self.engine.player.move_x, 0.5 / input_magnitude)
+        self.assertAlmostEqual(self.engine.player.move_y, -1.0 / input_magnitude)
+
+    def test_spawn_endpoint_adds_requested_enemy_type(self):
+        response = self.client.post("/api/spawn", json={"enemy_type": "boss"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("boss", [enemy["type"] for enemy in response.json()["enemies"]])
+
+    def test_scene_objects_endpoint_flattens_composite_tree(self):
+        response = self.client.get("/api/scene/objects")
+
+        self.assertEqual(response.status_code, 200)
+        objects = response.json()
+        self.assertEqual(objects[0]["id"], "scene_root")
+        self.assertEqual(objects[1]["id"], "player_1")
+        self.assertEqual(objects[1]["role"], "player")
+
+
+if __name__ == "__main__":
+    unittest.main()

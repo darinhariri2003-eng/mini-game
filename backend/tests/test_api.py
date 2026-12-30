@@ -48,6 +48,14 @@ class TestGameApi(unittest.TestCase):
         self.assertAlmostEqual(self.engine.player.move_x, 0.5 / input_magnitude)
         self.assertAlmostEqual(self.engine.player.move_y, -1.0 / input_magnitude)
 
+    def test_input_endpoint_rejects_non_finite_values(self):
+        response = self.client.post(
+            "/api/input",
+            json={"mx": "NaN", "my": 0.0},
+        )
+
+        self.assertEqual(response.status_code, 422)
+
     def test_spawn_endpoint_adds_requested_enemy_type(self):
         response = self.client.post("/api/spawn", json={"enemy_type": "boss"})
 

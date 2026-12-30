@@ -1,9 +1,9 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, FiniteFloat
 
 
 class InputPayload(BaseModel):
-    mx: float = 0.0
-    my: float = 0.0
+    mx: FiniteFloat = 0.0
+    my: FiniteFloat = 0.0
 
 
 class SpawnPayload(BaseModel):

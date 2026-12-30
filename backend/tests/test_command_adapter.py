@@ -25,6 +25,20 @@ class TestWebSocketInputAdapter(unittest.TestCase):
 
         self.assertEqual(engine.player.input_vector, (0.75, -1.0))
 
+    def test_input_message_rejects_non_finite_values(self):
+        for value in (float("nan"), float("inf"), -float("inf")):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "finite number"):
+                    WebSocketInputAdapter.to_command(
+                        {"type": "input", "mx": value, "my": 0.0}
+                    )
+
+    def test_input_message_rejects_non_numeric_values(self):
+        with self.assertRaisesRegex(ValueError, "finite number"):
+            WebSocketInputAdapter.to_command(
+                {"type": "input", "mx": "north", "my": 0.0}
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

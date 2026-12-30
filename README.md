@@ -71,13 +71,13 @@ Oyun çalışırken ana akış şu şekildedir:
 |---|---|---|
 | `GET` | `/api/state` | Güncel oyun snapshot'ını döndürür. |
 | `POST` | `/api/control/start` | Oyun döngüsünü başlatır. `pause`, `step`, `reset` ve `revive` eylemleri de desteklenir. |
-| `POST` | `/api/spawn` | İstenen türde düşman üretir; örnek gövde: `{"enemy_type":"boss"}`. |
+| `POST` | `/api/spawn` | `goblin` veya `boss` türünde düşman üretir; bilinmeyen tür `400` döndürür. Örnek: `{"enemy_type":"boss"}`. |
 | `POST` | `/api/input` | Oyuncuya `mx` ve `my` hareket girdisi verir. |
 | `POST` | `/api/attack` | Oyuncu saldırısını başlatır. |
 | `GET` | `/api/scene/objects` | Sahne ağacındaki düğümleri düz liste halinde döndürür. |
 | `WS` | `/ws` | Anlık oyun güncellemeleri ve istemci girdileri için WebSocket bağlantısı açar. |
 
-FastAPI tarafından üretilen etkileşimli API belgesi oyun çalışırken `http://127.0.0.1:8000/docs` adresindedir. `POST /api/input` gövdesi `{"mx": 1, "my": 0}`; `POST /api/spawn` gövdesi `{"enemy_type": "boss"}` biçimindedir. `/api/control/{action}` için desteklenen eylemler `start`, `pause`, `step`, `reset` ve `revive` değerleridir; başka bir eylem `400` hatası döndürür.
+FastAPI tarafından üretilen etkileşimli API belgesi oyun çalışırken `http://127.0.0.1:8000/docs` adresindedir. `POST /api/input` gövdesi `{"mx": 1, "my": 0}`; `POST /api/spawn` gövdesi `{"enemy_type": "boss"}` biçimindedir. Hareket girdileri sonlu sayılar olmalıdır; geçersiz istek gövdeleri `422`, bilinmeyen düşman türü ve `/api/control/{action}` için desteklenmeyen eylem `400` hatası döndürür.
 
 ### Testleri Çalıştırma
 
@@ -88,7 +88,7 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
-Testler komut/adaptör dönüşümünü, Facade ve Iterator davranışını, oyun motorunun kare güncellemesini ve REST uç noktalarını denetler. Her `push` ve pull request'te `.github/workflows/tests.yml`, testleri Python 3.10, 3.12 ve 3.14 üzerinde otomatik çalıştırır.
+Testler komut/adaptör dönüşümünü, Facade ve Iterator davranışını, Observer bildirimlerini, geçersiz girdilerin reddedilmesini, oyun motorunun kare güncellemesini ve REST/WebSocket uç noktalarını denetler. Her `push` ve pull request'te `.github/workflows/tests.yml`, testleri Python 3.10, 3.12 ve 3.14 üzerinde otomatik çalıştırır.
 
 ---
 

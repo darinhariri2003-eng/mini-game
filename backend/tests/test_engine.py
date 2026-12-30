@@ -5,6 +5,15 @@ from app.engine import GameEngine
 
 
 class TestGameEngine(unittest.TestCase):
+    def test_spawn_enemy_rejects_unknown_type_without_changing_scene(self):
+        engine = GameEngine()
+        enemy_count = len(engine.enemies)
+
+        with self.assertRaisesRegex(ValueError, "Bilinmeyen düşman türü"):
+            engine.spawn_enemy("dragon")
+
+        self.assertEqual(len(engine.enemies), enemy_count)
+
     def test_player_position_is_integrated_once_per_frame(self):
         engine = GameEngine()
         player = engine.player

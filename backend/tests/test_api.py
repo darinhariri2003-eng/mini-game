@@ -62,6 +62,22 @@ class TestGameApi(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("boss", [enemy["type"] for enemy in response.json()["enemies"]])
 
+    def test_spawn_endpoint_rejects_unknown_enemy_type(self):
+        response = self.client.post("/api/spawn", json={"enemy_type": "dragon"})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Bilinmeyen düşman türü", response.json()["detail"])
+
+    def test_websocket_reports_unknown_enemy_type_without_disconnect(self):
+        with self.client.websocket_connect("/ws") as websocket:
+            websocket.receive_json()
+            websocket.send_json({"type": "spawn", "enemy_type": "dragon"})
+
+            response = websocket.receive_json()
+
+        self.assertEqual(response["type"], "error")
+        self.assertIn("Bilinmeyen düşman türü", response["detail"])
+
     def test_scene_objects_endpoint_flattens_composite_tree(self):
         response = self.client.get("/api/scene/objects")
 

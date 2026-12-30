@@ -46,7 +46,10 @@ def control_action(action: str):
 
 @app.post("/api/spawn")
 def spawn_enemy(payload: SpawnPayload):
-    return game.spawn_enemy(payload.enemy_type)
+    try:
+        return game.spawn_enemy(payload.enemy_type)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.post("/api/input")
@@ -80,7 +83,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 elif mtype == "attack":
                     engine.player.attack(engine)
                 elif mtype == "spawn":
-                    engine.spawn_enemy(str(msg.get("enemy_type", "goblin")))
+                    game.spawn_enemy(str(msg.get("enemy_type", "goblin")))
                 elif mtype == "toggle_run":
                     engine.running = bool(msg.get("running", not engine.running))
                 elif mtype == "step":
@@ -91,6 +94,8 @@ async def websocket_endpoint(websocket: WebSocket):
                     engine.reset()
             except asyncio.TimeoutError:
                 pass
+            except ValueError as error:
+                await websocket.send_json({"type": "error", "detail": str(error)})
 
             if engine.running:
                 snap = engine.step(1.0 / 60.0)

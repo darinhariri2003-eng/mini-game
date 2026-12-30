@@ -79,12 +79,15 @@ class GameEngine:
     def spawn_enemy(self, enemy_type: str) -> Dict[str, Any]:
         scale = 1.0 + (self.wave - 1) * 0.15
         x, y = self._random_edge_position()
-        if enemy_type.lower() == "boss":
+        normalized_type = enemy_type.strip().lower()
+        if normalized_type == "boss":
             enemy = self.boss_factory.create_enemy(self._next_id("boss"), x, y, scale)
             creator_name = "BossFactory"
-        else:
+        elif normalized_type == "goblin":
             enemy = self.goblin_factory.create_enemy(self._next_id("goblin"), x, y, scale)
             creator_name = "GoblinFactory"
+        else:
+            raise ValueError(f"Bilinmeyen düşman türü: {enemy_type}")
 
         self.enemies.append(enemy)
         leaf = BaseCharacter(enemy, role="enemy")

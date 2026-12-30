@@ -220,6 +220,10 @@ function connectWS() {
 
   ws.onmessage = (ev) => {
     const snap = JSON.parse(ev.data);
+    if (snap.type === "error") {
+      document.getElementById("connStatus").textContent = snap.detail;
+      return;
+    }
     if (Array.isArray(snap.audio_cues)) {
       snap.audio_cues.forEach(playCue);
     }

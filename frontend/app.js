@@ -1,6 +1,21 @@
 
-const API_BASE = "http://127.0.0.1:8000";
-const WS_URL = "ws://127.0.0.1:8000/ws";
+const isLocalFile = window.location.protocol === "file:";
+const apiOrigin = isLocalFile
+  ? "http://127.0.0.1:8000"
+  : window.location.origin;
+const API_BASE = apiOrigin;
+const WS_URL = isLocalFile
+  ? "ws://127.0.0.1:8000/ws"
+  : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
+
+if (typeof THREE === "undefined") {
+  const badge = document.getElementById("connStatus");
+  badge.textContent = "Three.js yüklenemedi";
+  badge.className = "badge offline";
+  document.getElementById("sceneContainer").innerHTML =
+    '<p class="hint">Three.js CDN erişilemez. Internet bağlantısını kontrol edip sayfayı yenileyin.</p>';
+  throw new Error("Three.js could not be loaded");
+}
 
 const container = document.getElementById("sceneContainer");
 let ws = null;
@@ -268,17 +283,25 @@ window.addEventListener("keyup", (e) => {
 });
 
 async function postControl(path, body = null) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : null,
-  });
-  if (res.ok) {
+  const badge = document.getElementById("connStatus");
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : null,
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+      throw new Error(error.detail || `HTTP ${res.status}`);
+    }
     const snap = await res.json();
     if (snap && snap.frame !== undefined) {
       renderUI(snap);
       update3DScene(snap);
     }
+  } catch (error) {
+    badge.textContent = error.message || "İstek başarısız";
+    badge.className = "badge offline";
   }
 }
 

@@ -31,6 +31,11 @@ game = GameFacade(engine)
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok", "running": engine.running}
+
+
 @app.get("/api/state")
 def get_state():
     return game.get_snapshot()

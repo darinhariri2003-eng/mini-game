@@ -55,6 +55,8 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Tarayıcıdan `http://127.0.0.1:8000` adresini açın. Oyun penceresindeki Başlat/Duraklat, Tek Kare, düşman üretme, Saldır, Canlandır ve Sıfırla kontrolleri kullanılabilir. PowerShell yürütme ilkesi sanal ortamı etkinleştirmeyi engellerse etkinleştirmeden de `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` ve `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000` komutları çalıştırılabilir.
 
+Sunucu çalışır durumda değilse önce `http://127.0.0.1:8000/api/health` adresini kontrol edin. Bu adres `{"status":"ok"}` yanıtını vermelidir. Arayüz sunucudan yayınlandığında API ve WebSocket adresleri otomatik olarak aynı kökten seçilir; bu nedenle sabit yerel adreslerin GitHub Pages veya uzak bir sunucu üzerinde çalışmasına bağlı değildir.
+
 ## Oyun Akışı
 
 Oyun çalışırken ana akış şu şekildedir:
@@ -69,6 +71,7 @@ Oyun çalışırken ana akış şu şekildedir:
 
 | Yöntem | Yol | İşlev |
 |---|---|---|
+| `GET` | `/api/health` | Sunucu durumunu kontrol eder. |
 | `GET` | `/api/state` | Güncel oyun snapshot'ını döndürür. |
 | `POST` | `/api/control/start` | Oyun döngüsünü başlatır. `pause`, `step`, `reset` ve `revive` eylemleri de desteklenir. |
 | `POST` | `/api/spawn` | `goblin` veya `boss` türünde düşman üretir; bilinmeyen tür `400` döndürür. Örnek: `{"enemy_type":"boss"}`. |

@@ -27,6 +27,13 @@ class TestGameApi(unittest.TestCase):
         self.assertEqual(response.json()["wave"], 1)
         self.assertEqual(response.json()["player"]["id"], "player_1")
 
+    def test_health_endpoint_reports_server_status(self):
+        response = self.client.get("/api/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "ok")
+        self.assertIn("running", response.json())
+
     def test_homepage_serves_game_interface(self):
         response = self.client.get("/")
 

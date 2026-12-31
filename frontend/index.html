@@ -50,6 +50,19 @@
     </section>
 
     <aside class="inspector-panel">
+      <div class="card ai-assistant-card">
+        <h2>Yapay Zeka Yardımcısı</h2>
+        <p class="ai-description"><strong>Görev 1:</strong> RAG kaynak arar ve Guardrail sorguyu güvenlik açısından denetler.</p>
+        <p class="ai-description"><strong>Görev 2:</strong> Tool Use, yetkili sorgular için oyun araçlarını çalıştırır.</p>
+        <form id="aiQueryForm">
+          <label class="source-field" for="aiQuery">Görev veya komut</label>
+          <input id="aiQuery" name="query" type="text" maxlength="500" placeholder="Ör. Goblin üret ve oyunu başlat" />
+          <button type="submit" class="primary survey-submit">Gönder</button>
+        </form>
+        <p id="aiQueryResult" class="survey-message" role="status" aria-live="polite"></p>
+        <ul id="aiToolActions" class="event-list"></ul>
+      </div>
+
       <div class="card">
         <h2>Observer & Olay Günlüğü</h2>
         <div id="observerSummary" class="mono-line">Bekleniyor...</div>

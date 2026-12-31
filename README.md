@@ -16,6 +16,19 @@ Bu çalışma, tasarım kalıplarını çalışan bir uygulama üzerinde göster
 - REST API ile kontrol ve WebSocket ile anlık oyun durumu/girdi aktarımı.
 - Olay günlüğü, ses ipuçları ve Composite sahne ağacı.
 - Facade üzerinden sade REST erişimi ve Iterator ile sahne düğümlerini listeleme.
+- Proje bağlamında yerel RAG kaynak arama, Tool Use ile oyun araç çağrıları ve Guardrail güvenlik denetimi.
+
+### Yapay Zekâ Tasarım Kalıbı Görevleri
+
+#### Görev 1 - RAG ve Guardrail
+- **RAG (`ProjectRAG`):** README ve ana motor/pattern dosyalarından proje bağlamını anahtar kelimelere göre arar; sorguya göre ilgili belge kaynaklarını döndürür.
+- **Guardrail (`Guardrail`):** Boş sorguları, 500 karakter sınırını aşan girişleri ve sistem istemini açığa çıkarma veya dosya silme gibi tehlikeli talimatları engeller.
+- **Uç nokta:** `POST /api/ai/query`, güvenli giriş için RAG kaynaklarını ve metin yanıtını döndürür.
+
+#### Görev 2 - Tool Use
+- **Tool Use (`GameToolUse`):** Türkçe veya İngilizce oyun talimatlarını tanır ve `spawn_enemy`, `attack` veya oyun kontrol araçlarını çalıştırır.
+- **Desteklenen araçlar:** Goblin/Boss üretme, saldırı, başlatma, duraklatma ve sıfırlama.
+- **Orkestrasyon (`AIOrchestrator`):** Guardrail kontrolünden geçen sorgular için önce güvenlik doğrulaması, ardından RAG araması ve Tool Use çağrıları uygulanır.
 - `unittest` tabanlı birim/API testleri ve GitHub Actions üzerinde otomatik test.
 
 ### Mimari ve Veri Akışı
@@ -78,6 +91,7 @@ Oyun çalışırken ana akış şu şekildedir:
 | `POST` | `/api/input` | Oyuncuya `mx` ve `my` hareket girdisi verir. |
 | `POST` | `/api/attack` | Oyuncu saldırısını başlatır. |
 | `GET` | `/api/scene/objects` | Sahne ağacındaki düğümleri düz liste halinde döndürür. |
+| `POST` | `/api/ai/query` | RAG, Tool Use ve Guardrail katmanlarıyla güvenli oyun sorgusu çalıştırır. |
 | `WS` | `/ws` | Anlık oyun güncellemeleri ve istemci girdileri için WebSocket bağlantısı açar. |
 
 FastAPI tarafından üretilen etkileşimli API belgesi oyun çalışırken `http://127.0.0.1:8000/docs` adresindedir. `POST /api/input` gövdesi `{"mx": 1, "my": 0}`; `POST /api/spawn` gövdesi `{"enemy_type": "boss"}` biçimindedir. Hareket girdileri sonlu sayılar olmalıdır; geçersiz istek gövdeleri `422`, bilinmeyen düşman türü ve `/api/control/{action}` için desteklenmeyen eylem `400` hatası döndürür.

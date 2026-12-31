@@ -94,6 +94,17 @@ class TestGameApi(unittest.TestCase):
         self.assertEqual(objects[1]["id"], "player_1")
         self.assertEqual(objects[1]["role"], "player")
 
+    def test_ai_endpoint_applies_guardrail_and_tool_use(self):
+        response = self.client.post(
+            "/api/ai/query",
+            json={"query": "Goblin düşmanı sahneye ekle"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["allowed"])
+        self.assertEqual(data["tool_actions"][0]["tool"], "spawn_enemy")
+
 
 if __name__ == "__main__":
     unittest.main()

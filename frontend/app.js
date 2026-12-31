@@ -316,6 +316,36 @@ document.getElementById("btnAttack").onclick = () => {
 document.getElementById("btnRevive").onclick = () => postControl("/api/control/revive");
 document.getElementById("btnReset").onclick = () => postControl("/api/control/reset");
 
+document.getElementById("aiQueryForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("aiQuery");
+  const result = document.getElementById("aiQueryResult");
+  const actions = document.getElementById("aiToolActions");
+
+  result.className = "survey-message";
+  result.textContent = "İşleniyor...";
+  actions.innerHTML = "";
+
+  try {
+    const response = await fetch(`${API_BASE}/api/ai/query`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: input.value }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "AI isteği başarısız");
+
+    result.textContent = data.answer;
+    result.className = data.allowed ? "survey-message" : "survey-message error";
+    actions.innerHTML = (data.tool_actions || [])
+      .map(action => `<li><span class="tag">[Tool]</span>${action.tool}: ${action.result}</li>`)
+      .join("");
+  } catch (error) {
+    result.textContent = error.message;
+    result.className = "survey-message error";
+  }
+});
+
 function formatTree(node, depth = 0) {
   const pad = "  ".repeat(depth);
   const hpInfo = node.hp !== undefined ? ` [HP:${node.hp}]` : "";

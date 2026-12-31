@@ -28,6 +28,7 @@ from .state import (
     PlayerContext,
     PlayerState,
 )
+from .ai_patterns import AIOrchestrator, Guardrail, GameToolUse, ProjectRAG
 
 __all__ = [
     "StateSnapshotAdapter",
@@ -56,4 +57,8 @@ __all__ = [
     "IdleState",
     "PlayerContext",
     "PlayerState",
+    "AIOrchestrator",
+    "Guardrail",
+    "GameToolUse",
+    "ProjectRAG",
 ]

@@ -8,3 +8,7 @@ class InputPayload(BaseModel):
 
 class SpawnPayload(BaseModel):
     enemy_type: str = "goblin"
+
+
+class AIQueryPayload(BaseModel):
+    query: str = ""

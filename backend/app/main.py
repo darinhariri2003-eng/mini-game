@@ -7,11 +7,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .engine import GameEngine
-from .models import InputPayload, SpawnPayload
+from .models import AIQueryPayload, InputPayload, SpawnPayload
 from app.patterns import (
     CommandInvoker,
     GameFacade,
     WebSocketInputAdapter,
+    AIOrchestrator,
 )
 
 app = FastAPI(title="Mini Game Physics & Loop Engine")
@@ -29,6 +30,8 @@ engine = GameEngine()
 game = GameFacade(engine)
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ai_assistant = AIOrchestrator(PROJECT_ROOT, engine, game)
 
 
 @app.get("/api/health")
@@ -70,6 +73,11 @@ def trigger_attack():
 @app.get("/api/scene/objects")
 def get_scene_objects():
     return game.get_scene_objects()
+
+
+@app.post("/api/ai/query")
+def query_ai(payload: AIQueryPayload):
+    return ai_assistant.query(payload.query)
 
 
 @app.websocket("/ws")
